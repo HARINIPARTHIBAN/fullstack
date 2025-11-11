@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>LIBRARY - Add Book</title>
+</head>
+<body style="margin:0; font-family:Arial, sans-serif; color:#333;">
+
+  <header style="background:#004080; color:white; padding:10px 20px; position:fixed; top:0; left:0; width:100%; z-index:1000;">
+    <nav style="display:flex; justify-content:space-between; align-items:center;">
+      <h1 style="margin:0; font-size:20px;">CITY LIBRARY</h1>
+      <a href="books.html" style="color:white; text-decoration:none; font-weight:bold;">Catalog</a>
+    </nav>
+  </header>
+
+  <main style="padding:100px 30px 40px;">
+    <h2 id="pageTitle">Add New Book</h2>
+    <div style="max-width:520px; background:white; padding:20px; border-radius:8px; box-shadow:0 6px 18px rgba(0,0,0,0.06);">
+      <form id="bookForm">
+        <input id="title" type="text" placeholder="Title" required style="width:100%; padding:10px; margin:8px 0; border-radius:6px; border:1px solid #ccc;">
+        <input id="author" type="text" placeholder="Author" required style="width:100%; padding:10px; margin:8px 0; border-radius:6px; border:1px solid #ccc;">
+        <input id="genre" type="text" placeholder="Genre" style="width:100%; padding:10px; margin:8px 0; border-radius:6px; border:1px solid #ccc;">
+        <input id="year" type="number" placeholder="Year" style="width:100%; padding:10px; margin:8px 0; border-radius:6px; border:1px solid #ccc;">
+        <input id="img" type="text" placeholder="Image filename (e.g. book1.jpg)" style="width:100%; padding:10px; margin:8px 0; border-radius:6px; border:1px solid #ccc;">
+        <button type="submit" style="padding:12px 18px; background:#004080; color:white; border:none; border-radius:6px; font-weight:bold; cursor:pointer;">Save Book</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    function getBooks(){ return JSON.parse(localStorage.getItem('lbs_books') || '[]'); }
+    function setBooks(b){ localStorage.setItem('lbs_books', JSON.stringify(b)); }
+    function getSession(){ return JSON.parse(localStorage.getItem('lbs_session') || 'null'); }
+
+    // restrict to admin
+    const s = getSession();
+    if(!s || s.role !== 'admin'){
+      // non-admins can still add (optional) — prompt:
+      if(!confirm('Only admin can fully manage books. Continue to add as suggestion?')) {
+        location.href = 'books.html';
+      }
+    }
+
+    const urlParams = new URLSearchParams(location.search);
+    const editId = urlParams.get('edit') ? parseInt(urlParams.get('edit')) : null;
+    if(editId){
+      const books = getBooks();
+      const b = books.find(x=>x.id===editId);
+      if(b){
+        document.getElementById('pageTitle').textContent = 'Edit Book';
+        document.getElementById('title').value = b.title;
+        document.getElementById('author').value = b.author;
+        document.getElementById('genre').value = b.genre;
+        document.getElementById('year').value = b.year;
+        document.getElementById('img').value = b.img;
+      }
+    }
+
+    document.getElementById('bookForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const title = document.getElementById('title').value.trim();
+      const author = document.getElementById('author').value.trim();
+      const genre = document.getElementById('genre').value.trim();
+      const year = parseInt(document.getElementById('year').value) || '';
+      const img = document.getElementById('img').value.trim() || 'book_placeholder.jpg';
+      const books = getBooks();
+
+      if(editId){
+        const idx = books.findIndex(b=>b.id===editId);
+        if(idx>=0){
+          books[idx] = {...books[idx], title, author, genre, year, img};
+          setBooks(books);
+          alert('Book updated.');
+          location.href = 'books.html';
+          return;
+        }
+      }
+
+      const newId = books.length ? Math.max(...books.map(b=>b.id))+1 : 1;
+      books.push({id:newId, title, author, genre, year, img, available:true});
+      setBooks(books);
+      alert('Book added to catalog.');
+      location.href = 'books.html';
+    });
+  </script>
+</body>
+</html>
